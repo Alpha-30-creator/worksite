@@ -153,7 +153,7 @@ set it; each subagent is told its track explicitly. The same goes for shipping: 
 track id in the invocation — `/ws-ship p3.2` — because with no `tracks/current` written, the id
 in the invocation is `ws-ship`'s only source for it.
 
-Cap: **five in flight**, builders and reviewers counted together.
+Cap: **five in flight**, builders, verifiers and reviewers counted together.
 
 ## The worktree root — one definition, resolved absolutely
 

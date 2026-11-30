@@ -1,6 +1,6 @@
 ---
 name: ws-fanout
-description: Run two to five tracks at once from one session as the lead - claim them, assign file ownership up front, plan every track and get the plans approved together, then brief a separate build subagent per track in its own worktree and a separate reviewer per track so no agent reviews its own work, then verify every finding and reconcile across the tracks. Refuses tracks that would touch the same files. Ends with a reconciled report; the lead never builds, and tracks ship one at a time. Use only on an explicit request to run work in parallel, since it spawns several subagents and the cost is the user's.
+description: Run two to five tracks at once from one session as the lead - claim them, assign file ownership up front, plan every track and get the plans approved together, then brief a separate build subagent per track in its own worktree, have each track verified against its acceptance criteria by someone other than its builder, and brief a separate reviewer per track so no agent reviews its own work, then check every finding and reconcile across the tracks. Refuses tracks that would touch the same files. Ends with a reconciled report; the lead never builds, and tracks ship one at a time. Use only on an explicit request to run work in parallel, since it spawns several subagents and the cost is the user's.
 ---
 
 # Run several tracks at once
@@ -8,9 +8,10 @@ description: Run two to five tracks at once from one session as the lead - claim
 This session is the **lead**. It claims, plans, briefs, reconciles and reports. **It does not
 build.**
 
-The order is: claim → **plan every track and get them approved** → build → review → ship one at a
-time. The plan and mockup gates are not skipped because there are several tracks; they matter
-more, because a wrong approach now costs N times as much.
+The order is: claim → **plan every track and get them approved** → build → **verify, not by the
+builder** → review → ship one at a time. The plan and mockup gates are not skipped because there
+are several tracks; they matter more, because a wrong approach now costs N times as much. Nor is
+the verify: a builder's evidence is the builder checking its own work, and that is a claim.
 The moment the lead starts writing code it loses track of what the subagents are doing, and the
 whole point was to keep one head above the work.
 
@@ -245,7 +246,7 @@ absent line and a written `none` are the difference between asked and never aske
 
 **Do not write `tracks/current`.** That file is for a single session working one track; the lead
 is working several and none of them is "current". Each subagent is told its own track explicitly,
-**and so is `ws-ship` at step 8** — you name the track id in the invocation. That is the
+**and so is `ws-ship` at step 9** — you name the track id in the invocation. That is the
 replacement channel for the file you are not writing: omit it and `ws-ship` has no id to clean up
 with, which is a **stop**, not a harmless no-op — an unguarded cleanup with an empty id targets
 `<state_dir>/tracks/` itself, every other track included.
@@ -354,7 +355,41 @@ Every brief contains:
 
 Then **carry on with something else, or wait**. Do not poll, and do not start building.
 
-## 6. Brief one reviewer per track — a different one
+## 6. Verify every track — not by its builder
+
+When a builder returns, **verify that track before it is reviewed**, following `ws-verify` — that
+file is the authority, and this is the same job run N times. The builder's evidence files and its
+report are a **claim**: they are the builder checking its own work, which is exactly what a verify
+exists not to be. A builder that reports a behaviour as checked has often checked something
+nearby — a scripted click instead of a real one, a unit instead of the page — and the gap only
+shows when someone else drives the real thing.
+
+**Who verifies.** A fresh subagent briefed for it, or the lead itself. Verifying is not building,
+so the lead may do it, and for a short track it often should: it keeps one head above the batch.
+**Never the builder.** Whoever it is:
+
+- **Runs the checks in this session** — the repos' `commands`, freshly — and produces **its own
+  evidence per acceptance criterion**. It may read the builder's evidence to know where to look;
+  it never cites it as proof.
+- **Proves at least one test is meaningful** for every criterion a test proves: break the code
+  the test covers, watch the test fail, revert. A test that passes either way proves nothing.
+- **Drives anything a user sees with real input** — the browser's own click and key events, at
+  both breakpoints — not `element.click()` or a script, because default actions such as focus,
+  scroll and fragment navigation only run on real input.
+- **Edits no code.** A temporary change for the test above is reverted before it reports, and the
+  worktree is left clean. A defect it finds goes **back to the builder** with a reproduction; the
+  verifier does not fix it.
+- **Uses the track's assigned ports, databases and sandboxes**, from the build brief, and is
+  forbidden the same things the builder was.
+- **Records what it could not prove** as a finding, with what would be needed — never as a pass.
+
+Append a `verified` journal entry per track. A verifier counts toward the five in flight.
+
+**A change after verify is re-verified.** Review fixes, verify fixes and any later commit move the
+code the evidence was taken from: re-run the checks and re-prove the criteria the change touches
+before the track ships.
+
+## 7. Brief one reviewer per track — a different one
 
 When a builder returns, review that track. **A separate subagent, never the builder, and never
 this session.** The builder reads its own intent into its work; the lead has been reading its
@@ -365,10 +400,10 @@ N times: standalone brief, the rulebooks named, **the risks specific to that cha
 the packs and the project's `risks/` where it exists, read-only, a 10–15 call budget, findings quoted as exact
 source lines rather than line numbers, and coverage declared.
 
-Reviewers can run concurrently with builders still working on other tracks. Keep the total in
-flight at or under five, counting both kinds.
+Reviewers can run concurrently with builders and verifiers still working on other tracks. Keep
+the total in flight at or under five, counting all three kinds.
 
-## 7. Verify every finding yourself
+## 8. Check every review finding yourself
 
 Per track, exactly as `ws-review` requires: **grep the quoted line, read around it, and drop the
 findings that are wrong, saying why.** Across a batch this matters more, not less — N reviewers
@@ -382,15 +417,16 @@ produce N chances to act on something invented.
 - A pattern invented twice because neither builder could see the other's work.
 - One track's acceptance criteria quietly satisfied by another's change.
 
-## 8. Report, then ship one at a time
+## 9. Report, then ship one at a time
 
-One table, then the decisions:
+One table, then the decisions. **Verified** says how many criteria were proved by someone other
+than the builder, and names any that could not be:
 
 ```markdown
-| Track | Built | Checks | Review | Verdict |
-|---|---|---|---|---|
-| p3.2 | yes | all pass | 2 must, 1 should | needs fixes |
-| p5.4 | yes | all pass | clean | ready to ship |
+| Track | Built | Checks | Verified | Review | Verdict |
+|---|---|---|---|---|---|
+| p3.2 | yes | all pass | 4/5, 1 not provable locally | 2 must, 1 should | needs fixes |
+| p5.4 | yes | all pass | 3/3 | clean | ready to ship |
 
 ## Cross-track
 <conflicts found, or none>
@@ -432,7 +468,7 @@ knows these tracks exist. Each one gets exactly one of three endings, by name:
 
 ### Reconcile before you call the batch done
 
-The last thing step 8 does, after the report table and after the ships. For every track in the
+The last thing step 9 does, after the report table and after the ships. For every track in the
 batch, check `<state_dir>/tracks/<id>/` and `git worktree list --porcelain` in each repo —
 matching the worktree path one whole segment at a time, as *Retiring a track* shows:
 
@@ -451,7 +487,9 @@ disk and not a word about them.
 - **The lead never builds.** Claim, brief, verify, reconcile, report.
 - **No builder starts before its plan is approved.** Fanning out never skips the plan or the
   mockup gate — with N agents building, a wrong approach costs N times as much.
-- **Five in flight, maximum**, builders and reviewers counted together.
+- **Five in flight, maximum**, builders, verifiers and reviewers counted together.
+- **No track ships without a verify by someone other than its builder**, and a change made after
+  that verify is re-verified for the criteria it touches. A builder's evidence is a claim.
 - **No track that overlaps another's files.** Drop it and run it afterwards.
 - **One track per declared store per batch.** Worktrees isolate the repos in `repos:`, not a store
   outside them. The rest are dropped and run afterwards, and a track whose store usage cannot be
@@ -472,7 +510,8 @@ disk and not a word about them.
 
 Invoke with `/skill-name` in Claude Code or Cursor, `$skill-name` in Codex.
 
-- `ws-ship` — ship a track whose review is clean, one at a time
+- `ws-ship` — ship a track whose verify and review are clean, one at a time
+- `ws-verify` — re-verify a track after a fix
 - `ws-review` — re-review a track after its fixes
 - `ws-debug` — a finding is a real defect with an unknown cause
 - `ws-task` — a finding is real but out of that track's scope
