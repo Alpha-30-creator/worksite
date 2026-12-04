@@ -39,6 +39,7 @@ better than it was.
 | `../ws-shared/review/documentation.md` — where writing belongs, and what not to report | |
 | `../ws-shared/review/ai-slop.md` — any change an agent wrote | `<docs_home>/risks/common.md` and `risks/<repo>.md`, if they exist |
 | | the repo's own practices docs, named by the stack pack |
+| | for a UI change: the `ui-design` skill if installed. A departure from the existing design is a finding; a polish idea from a design skill is a preference and never blocks |
 
 Name them explicitly in the brief. A generic brief gets a generic review.
 

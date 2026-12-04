@@ -225,6 +225,14 @@ One adapter per tracker kind, in [trackers/](trackers/), each answering the same
 rejected). GitHub Projects and Trello do not: re-read the item after claiming and stop if
 someone else got there.
 
+## UI design
+
+The existing design of a project is the brief for any new UI: its tokens, components and screens,
+and any spec it names. Design skills polish it and never override it, and are used in full only
+for a new project with nothing to match yet. The `ui-design` skill holds the detail, and names
+`frontend-design` and `design-taste-frontend` as the two design skills. All three are optional:
+without them, the first sentence of this section still holds (degrade, never fail).
+
 ## Review packs
 
 Three tiers. Tier 1 is universal, tier 2 is shared by stack, tier 3 is per project.

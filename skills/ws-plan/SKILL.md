@@ -149,6 +149,11 @@ planning as if it does.
 Required when the task adds a screen, a control, or an interactive state, or changes a flow or a
 layout. Not for copy-only or backend-only work.
 
+**Design authority first.** Follow the `ui-design` skill if it is installed: the project's existing
+design wins, and the `frontend-design` and `design-taste-frontend` skills only polish it, never
+against it; in full only for a new project with nothing to match. Without `ui-design`, the
+existing design still wins. Note the polish applied and dropped in the plan.
+
 Write a self-contained `mockup.html` in the track directory and open it:
 
 - **Real tokens** from the project's design system, not a generic wireframe palette.

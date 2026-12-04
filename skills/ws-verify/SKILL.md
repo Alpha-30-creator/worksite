@@ -40,7 +40,8 @@ Acceptable evidence, strongest first:
   that it passes.
 - A request/response transcript, saved into `verify/`, with the ids used.
 - A database row before and after, for anything that writes.
-- A screenshot at both breakpoints, for anything visual.
+- A screenshot at both breakpoints, for anything visual, beside the existing screen it was
+  matched against where there is one.
 - A log line proving the path ran, for anything asynchronous.
 
 Scratch scripts go in the scratchpad and are deleted. Artefacts worth keeping go in

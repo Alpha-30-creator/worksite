@@ -273,7 +273,8 @@ authority and this is the same job run N times. Each brief carries:
   than meeting them in review;
 - **write the plan to its track directory as `plan.md`. Do not write code. Do not create
   branches.**
-- for a UI track: **write `mockup.html` too**, to `ws-plan`'s mockup rules — real design tokens,
+- for a UI track: **write `mockup.html` too**, to `ws-plan`'s mockup rules, including its design
+  authority (the existing design wins over any design skill) — real design tokens,
   both breakpoints, interactive, and the easy-to-forget states (empty, loading, error, long text,
   logged out, keyboard focus).
 
